@@ -35,11 +35,12 @@ check-outdated: ## Check for outdated dependencies
 	uv pip list --outdated
 
 security-lock: ## Refresh the hashed Python 3.12 Linux CI scanner dependencies
-	# Reviewed uv 0.13.7 fixes Rustls advisories. Remove this cutoff after 2026-11-10.
+	# Semgrep 1.188.0 includes patched OpenTelemetry. Remove this cutoff after 2026-12-10.
 	uv pip compile .github/security/requirements.in \
 		--python-version 3.12 --python-platform x86_64-manylinux_2_39 \
 		--only-binary ':all:' --generate-hashes --upgrade --exclude-newer '7 days' \
-		--exclude-newer-package uv=2026-11-04T00:00:00Z \
+		--exclude-newer-package semgrep=2026-12-03T00:00:00Z \
+		--overrides .github/security/overrides.txt \
 		--custom-compile-command 'make security-lock' \
 		--output-file .github/security/requirements.txt
 

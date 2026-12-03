@@ -4,6 +4,17 @@ function writeModified(path, content) {
   writeFileSync(path, "// Modified by Voxos; see voxos-build/SOURCE.md in the source archive.\n" + content);
 }
 
+// Archiver 8 exposes format-specific constructors instead of a default factory.
+for (const path of ["services/file.service.ts", "modules/files/files.controller.ts"]) {
+  const archivePath = `/source/api/src/${path}`;
+  const archive = readFileSync(archivePath, "utf8");
+  if (!archive.includes('import archiver from "archiver";') || !archive.includes('archiver("zip", ')) {
+    throw new Error(`Upstream ZIP archive construction changed: ${path}`);
+  }
+  writeModified(archivePath, archive.replace('import archiver from "archiver";', 'import { ZipArchive } from "archiver";')
+    .replaceAll('archiver("zip", ', "new ZipArchive("));
+}
+
 const cdpPath = "/source/api/src/services/cdp/cdp.service.ts";
 let cdp = readFileSync(cdpPath, "utf8");
 if (!cdp.includes('          "--remote-allow-origins=*",')) throw new Error("Upstream Chromium launch defaults changed");

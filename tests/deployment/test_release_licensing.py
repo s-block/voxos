@@ -36,7 +36,12 @@ class PackageLock(BaseModel):
 def test_shipped_sources_correspond_to_locked_dependencies(project: str, package: str, source: str) -> None:
     sources = TypeAdapter(dict[str, SourceArchive]).validate_json((ROOT / "licenses/sources.json").read_bytes())
     lock = PackageLock.model_validate_json((ROOT / project / "package-lock.json").read_bytes())
-    assert lock.packages[f"node_modules/{package}"].version == sources[source].version
+    versions = {
+        locked.version
+        for path, locked in lock.packages.items()
+        if path == f"node_modules/{package}" or path.endswith(f"/node_modules/{package}")
+    }
+    assert versions == {sources[source].version}
 
 
 def test_distributed_source_downloads_are_integrity_checked() -> None:

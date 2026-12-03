@@ -1,6 +1,6 @@
 # Developer Setup
 
-Last updated: 2026-10-31
+Last updated: 2026-12-03
 
 This page collects development commands and repo conventions for contributors.
 
@@ -528,19 +528,27 @@ CI audits the locked Python and JavaScript runtime and development dependencies
 using `pip-audit` and `npm audit`. The dependency audit requires no maintainer
 credentials and gates API image publication.
 
+The CI scanners use the separate hashed lockfile in
+`.github/security/requirements.txt`. Run `make security-lock` to resolve its
+Python 3.12 Linux dependencies from `requirements.in` and the documented
+security fixes in `overrides.txt`. CI installs those exact versions with
+`uv pip sync --require-hashes`. Remove an override when the upstream package
+accepts the patched dependency version.
+
 `node scripts/npm-audit.mjs <project>...`, run from the repository root, is the
-JavaScript audit CI uses. It fails on any advisory missing from
-`scripts/npm-audit-exceptions.json`, and on a listed advisory after its expiry
-date. List an advisory there only when no compatible patched release exists,
-with its CVE when it has one, the reason it cannot affect Voxos and an expiry
-date a few weeks out, and remove the entry once a fix is available.
+JavaScript audit CI uses. It fails on any advisory that
+`scripts/npm-audit-exceptions.json` does not list for that project, and on a
+listed advisory after its expiry date. List an advisory there only when no
+compatible patched release exists, with its CVE when it has one, the projects
+it applies to, the reason it cannot affect Voxos and an expiry date a few weeks
+out, and remove the entry once a fix is available.
 
 Published API, frontend, browser service and Steel images also receive Trivy
 runtime vulnerability checks, including packaged Java libraries and
 operating-system packages. The frontend, browser service and Steel image checks
-skip the same reviewed advisories, by CVE, until they expire. Review security
-updates with the SDK integration tests and rebuild the affected images before
-release.
+skip the reviewed advisories listed for their project, by CVE, until they
+expire. Review security updates with the SDK integration tests and rebuild the
+affected images before release.
 
 The `Secret scan` CI check fetches complete branch, tag and historical
 pull-request heads, then runs pinned Gitleaks with archive decoding and
