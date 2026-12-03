@@ -291,8 +291,9 @@ jobs:
           UV_NO_CONFIG: "1"
         run: |
           python -m pip install --only-binary ':all:' uv==0.13.7
-          uv pip sync --system --require-hashes --no-build \
-            .github/security/requirements.txt
+          uv pip install --system --require-hashes --no-build \
+            --overrides .github/security/overrides.txt \
+            --requirement .github/security/requirements.txt
 
       - name: Run Bandit
         run: bandit -r src/voxos -x tests --severity-level medium --confidence-level medium
@@ -316,8 +317,9 @@ jobs:
           UV_NO_CONFIG: "1"
         run: |
           python -m pip install --only-binary ':all:' uv==0.13.7
-          uv pip sync --system --require-hashes --no-build \
-            .github/security/requirements.txt
+          uv pip install --system --require-hashes --no-build \
+            --overrides .github/security/overrides.txt \
+            --requirement .github/security/requirements.txt
       - name: Audit locked Python runtime and development dependencies
         run: |
           uv export --frozen --no-emit-project --no-hashes --output-file /tmp/voxos-requirements.txt
@@ -344,8 +346,9 @@ jobs:
           UV_NO_CONFIG: "1"
         run: |
           python -m pip install --only-binary ':all:' uv==0.13.7
-          uv pip sync --system --require-hashes --no-build \
-            .github/security/requirements.txt
+          uv pip install --system --require-hashes --no-build \
+            --overrides .github/security/overrides.txt \
+            --requirement .github/security/requirements.txt
 
       - name: Run Semgrep
         run: semgrep scan --config p/ci --error --metrics=off .

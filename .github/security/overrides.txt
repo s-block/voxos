@@ -1,7 +1,11 @@
 # Semgrep pins MCP 1.29.0, which has CVE-2026-115563. The compatible 1.30 client
 # fixes OAuth redirect handling. Remove this override when Semgrep updates its pin.
-mcp>=1.30.0,<2
+mcp==1.30.0 \
+    --hash=sha256:445414625fce5c295faa505bb11bacece661ab6f4028d57c935db57820b7a3e4 \
+    --hash=sha256:666edb5009503e1047c9d60346a756f94b261f05cc2625f23d41c728ffc484d0
 
 # Wcmatch 11.2 fixes CVE-2026-132276 and retains the glob API Semgrep uses.
 # Remove this override when Semgrep accepts the patched version.
-wcmatch==11.2
+wcmatch==11.2 \
+    --hash=sha256:1605bde546fbde4c063628c7d89eda486909fd4337e51d73a873987fbcb2554c \
+    --hash=sha256:952bab83c75c233836007a69550a3a8753cf06964c1eb3b84ff11ad5bff1c272

@@ -532,8 +532,9 @@ The CI scanners use the separate hashed lockfile in
 `.github/security/requirements.txt`. Run `make security-lock` to resolve its
 Python 3.12 Linux dependencies from `requirements.in` and the documented
 security fixes in `overrides.txt`. CI installs those exact versions with
-`uv pip sync --require-hashes`. Remove an override when the upstream package
-accepts the patched dependency version.
+`uv pip install --require-hashes --no-build`, applying the same overrides.
+Remove an override when the upstream package accepts the patched dependency
+version.
 
 `node scripts/npm-audit.mjs <project>...`, run from the repository root, is the
 JavaScript audit CI uses. It fails on any advisory that

@@ -109,8 +109,8 @@
   },
   "native-imagequant": {
     "version": "2.4.1",
-    "url": "https://github.com/lovell/libimagequant/archive/v2.4.1.tar.gz",
-    "sha256": "47d2a84b7b1052975c9d50a3d4e3cacbf57b43d84a4c3131210848ead9964dfb",
+    "url": "https://codeload.github.com/lovell/libimagequant/tar.gz/ce5fdeb1ccd9db288950faa21fd09c42c0a59bbb",
+    "sha256": "99dfd59981afc9af17a3c300ff528b6ca8b1fadd092ab55bd1aafc01bbbd7f78",
     "license": "BSD 2-Clause"
   },
   "native-webp": {
