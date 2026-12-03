@@ -287,9 +287,11 @@ jobs:
           python-version: "3.12"
 
       - name: Install locked security tools
+        env:
+          UV_NO_CONFIG: "1"
         run: |
           python -m pip install --only-binary ':all:' uv==0.13.7
-          uv --no-config pip sync --system --require-hashes --only-binary ':all:' \
+          uv pip sync --system --require-hashes --no-build \
             .github/security/requirements.txt
 
       - name: Run Bandit
@@ -310,9 +312,11 @@ jobs:
         with:
           node-version: "24"
       - name: Install locked security tools
+        env:
+          UV_NO_CONFIG: "1"
         run: |
           python -m pip install --only-binary ':all:' uv==0.13.7
-          uv --no-config pip sync --system --require-hashes --only-binary ':all:' \
+          uv pip sync --system --require-hashes --no-build \
             .github/security/requirements.txt
       - name: Audit locked Python runtime and development dependencies
         run: |
@@ -336,9 +340,11 @@ jobs:
           python-version: "3.12"
 
       - name: Install locked security tools
+        env:
+          UV_NO_CONFIG: "1"
         run: |
           python -m pip install --only-binary ':all:' uv==0.13.7
-          uv --no-config pip sync --system --require-hashes --only-binary ':all:' \
+          uv pip sync --system --require-hashes --no-build \
             .github/security/requirements.txt
 
       - name: Run Semgrep
