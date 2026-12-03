@@ -551,6 +551,10 @@ skip the reviewed advisories listed for their project, by CVE, until they
 expire. Review security updates with the SDK integration tests and rebuild the
 affected images before release.
 
+Pull requests build and scan the frontend, browser service and Steel images for
+Linux amd64. Merges to `main` publish both amd64 and arm64 variants and scan the
+published images.
+
 The `Secret scan` CI check fetches complete branch, tag and historical
 pull-request heads, then runs pinned Gitleaks with archive decoding and
 redacted output. Its exemptions identify exact synthetic values or hash
