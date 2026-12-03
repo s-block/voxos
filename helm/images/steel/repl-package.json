@@ -7,12 +7,12 @@
     "start": "tsx ./src/script.ts"
   },
   "dependencies": {
-    "@fastify/static": "10.1.5",
+    "@fastify/static": "10.1.10",
     "@hey-api/openapi-ts": "0.99.0",
     "defuddle": "0.19.4",
     "file-type": "22.1.1",
     "puppeteer-core": "^25.16.0",
-    "react-router-dom": "7.18.4",
+    "react-router-dom": "7.18.7",
     "vitest": "5.0.3"
   },
   "devDependencies": {

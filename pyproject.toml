@@ -112,24 +112,7 @@ include = [
 [tool.uv]
 package = true
 exclude-newer = "7 days"
-constraint-dependencies = ["dnspython>=2.9.0", "mako>=1.4.2"]
-# Reviewed security fixes published during the cooldown. The fixed cutoff keeps
-# future releases subject to review; remove these exceptions after 2026-11-03.
-[tool.uv.exclude-newer-package]
-aiohttp = "2026-10-28T00:00:00Z"
-certifi = "2026-10-28T00:00:00Z"
-filelock = "2026-10-28T00:00:00Z"
-h2 = "2026-10-28T00:00:00Z"
-hpack = "2026-10-28T00:00:00Z"
-mcp = "2026-10-28T00:00:00Z"
-multidict = "2026-10-28T00:00:00Z"
-opentelemetry-api = "2026-10-28T00:00:00Z"
-opentelemetry-sdk = "2026-10-28T00:00:00Z"
-opentelemetry-semantic-conventions = "2026-10-28T00:00:00Z"
-pillow = "2026-10-28T00:00:00Z"
-pyasn1 = "2026-10-28T00:00:00Z"
-pyjwt = "2026-10-28T00:00:00Z"
-virtualenv = "2026-10-28T00:00:00Z"
+constraint-dependencies = ["dnspython>=2.9.2", "mako>=1.4.2"]
 
 [tool.ruff]
 target-version = "py312"

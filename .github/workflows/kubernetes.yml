@@ -131,7 +131,9 @@ jobs:
         with:
           node-version: "24"
       - name: List reviewed advisory exceptions
-        run: node scripts/npm-audit.mjs --trivyignore .trivyignore
+        env:
+          BUILD_CONTEXT: ${{ matrix.context }}
+        run: node scripts/npm-audit.mjs --trivyignore .trivyignore "$BUILD_CONTEXT"
       - name: Scan published runtime dependencies
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
         with:

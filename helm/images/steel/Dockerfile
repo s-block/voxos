@@ -80,7 +80,7 @@ RUN npm ci --include=dev --workspace=api
 RUN cd api/extensions/recorder && npm ci --include=dev && cd -
 
 # Build the API package
-RUN npm run build -w api
+RUN npm run build -w api && npm test -w api -- src/services/file.service.test.ts
 
 # Build the recorder extension
 RUN cd api/extensions/recorder && \

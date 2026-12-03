@@ -20,15 +20,15 @@ export function advisories(report) {
   return found;
 }
 
-/** Split advisories into failures and reviewed exceptions that have not expired. */
-export function checkAdvisories(found, exceptions, today) {
+/** Split one project's advisories into failures and that project's unexpired reviewed exceptions. */
+export function checkAdvisories(found, exceptions, project, today) {
   const failures = [];
   const excepted = [];
   for (const [id, { name, severity, title }] of [...found].sort()) {
     const description = `${id} (${name}, ${severity}): ${title}`;
     const exception = exceptions[id];
-    if (!exception) {
-      failures.push(`${description} has no reviewed exception`);
+    if (!exception?.projects.includes(project)) {
+      failures.push(`${description} has no reviewed exception for ${project}`);
     } else if (exception.expires < today) {
       failures.push(`${description} has an exception that expired on ${exception.expires}`);
     } else {
@@ -39,12 +39,16 @@ export function checkAdvisories(found, exceptions, today) {
 }
 
 /**
- * Render the exceptions as a Trivy ignore file. Trivy reports advisories by CVE and stops
- * ignoring an entry when its `exp` date begins, so each entry lasts through its expiry date.
+ * Render one project's exceptions as a Trivy ignore file for its image. Trivy reports advisories
+ * by CVE and stops ignoring an entry when its `exp` date begins, so each entry lasts through its
+ * expiry date.
  */
-export function trivyIgnore(exceptions) {
+export function trivyIgnore(exceptions, project) {
   const lines = ["# Generated from scripts/npm-audit-exceptions.json by scripts/npm-audit.mjs."];
-  for (const [id, { cve, expires }] of Object.entries(exceptions)) {
+  for (const [id, { cve, expires, projects }] of Object.entries(exceptions)) {
+    if (!projects.includes(project)) {
+      continue;
+    }
     const nextDay = new Date(Date.parse(`${expires}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
     lines.push(`${cve ?? id} exp:${nextDay}`);
   }
@@ -71,7 +75,7 @@ function auditProjects(projects, exceptions) {
   }
   const today = new Date().toISOString().slice(0, 10);
   for (const project of projects) {
-    const { failures, excepted } = checkAdvisories(advisories(auditProject(project)), exceptions, today);
+    const { failures, excepted } = checkAdvisories(advisories(auditProject(project)), exceptions, project, today);
     for (const line of excepted) {
       console.log(`${project}: ${line}`);
     }
@@ -90,10 +94,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const exceptions = JSON.parse(readFileSync(exceptionsFile, "utf8"));
   const [first, ...rest] = process.argv.slice(2);
   if (first === "--trivyignore") {
-    if (rest.length !== 1) {
-      throw new Error("Pass the path of the Trivy ignore file to write");
+    if (rest.length !== 2) {
+      throw new Error("Pass the path of the Trivy ignore file to write and the image's npm project");
     }
-    writeFileSync(rest[0], trivyIgnore(exceptions));
+    writeFileSync(rest[0], trivyIgnore(exceptions, rest[1]));
   } else {
     auditProjects(process.argv.slice(2), exceptions);
   }

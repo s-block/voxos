@@ -1,6 +1,6 @@
 {
   "docs_dir": "docs/wiki",
-  "generated_at": "2026-11-07T07:16:22.951415Z",
+  "generated_at": "2026-12-03T06:02:03.991724Z",
   "pages": [
     {
       "last_updated": "2026-10-01",
@@ -33,9 +33,9 @@
       "title": "Chat And Text"
     },
     {
-      "last_updated": "2026-10-31",
+      "last_updated": "2026-12-03",
       "path": "Developer-Setup.md",
-      "source_fingerprint": "7016-aa0c-b4da-859d",
+      "source_fingerprint": "c446-6fd3-7133-c4c5",
       "title": "Developer Setup"
     },
     {
