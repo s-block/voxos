@@ -8,6 +8,7 @@ COPY ui-package.json /source/ui/package.json
 COPY repl-package.json /source/repl/package.json
 COPY patch-source.mjs /tmp/patch-source.mjs
 RUN node /tmp/patch-source.mjs
+COPY duckdb-storage.test.ts /source/api/src/services/cdp/instrumentation/storage/duckdb-storage.test.ts
 
 FROM source AS redistribution-source
 COPY . /source/voxos-build/
@@ -80,7 +81,7 @@ RUN npm ci --include=dev --workspace=api
 RUN cd api/extensions/recorder && npm ci --include=dev && cd -
 
 # Build the API package
-RUN npm run build -w api && npm test -w api -- src/services/file.service.test.ts
+RUN npm run build -w api && npm test -w api -- src/services/file.service.test.ts src/services/cdp/instrumentation/storage/duckdb-storage.test.ts
 
 # Build the recorder extension
 RUN cd api/extensions/recorder && \

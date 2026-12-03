@@ -10,7 +10,7 @@ COPY src/ src/
 COPY public/ public/
 RUN npm run build
 
-FROM nginx:1.30.6-alpine
+FROM nginx:1.30.8-alpine
 
 RUN apk upgrade --no-cache \
     && chown -R nginx:nginx /var/cache/nginx \

@@ -4,6 +4,32 @@ function writeModified(path, content) {
   writeFileSync(path, "// Modified by Voxos; see voxos-build/SOURCE.md in the source archive.\n" + content);
 }
 
+// The official async client ships native bindings without the legacy tar installer.
+const storagePath = "/source/api/src/services/cdp/instrumentation/storage/duckdb-storage.ts";
+let storage = readFileSync(storagePath, "utf8");
+for (const [before, after] of [
+  ['import { Database } from "duckdb-async";', 'import { DuckDBConnection, DuckDBInstance, DuckDBTimestampValue } from "@duckdb/node-api";'],
+  ['private db: Database | null = null;', 'private db: DuckDBConnection | null = null;\n  private instance: DuckDBInstance | null = null;'],
+  ['this.db = await Database.create(this.dbPath, {});', 'this.instance = await DuckDBInstance.create(this.dbPath);\n    this.db = await this.instance.connect();'],
+  ['const stmt = await this.db.prepare(`', 'const sql = `'],
+  ['VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)\n      `);', 'VALUES (?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)\n      `;'],
+  ['await stmt.run(id, timestamp, eventType, targetType, pageId, data, contextJson);\n    await stmt.finalize();', 'await this.db.run(sql, [id, timestamp, eventType, targetType, pageId, data, contextJson]);'],
+  ['const params: any[] = [];', 'const params: Array<string | number | null> = [];'],
+  ['await this.db.run(sql, ...params);', 'await this.db.run(sql, params);'],
+  ['const countResult = await this.db.all(countQuery, ...params);', 'const countResult = (await this.db.runAndReadAll(countQuery, params)).getRowObjects();'],
+  ['const rows = await this.db.all(eventsQuery, ...params, limit, offset);', 'const rows = (await this.db.runAndReadAll(eventsQuery, [...params, limit, offset])).getRowObjects();'],
+  ['const result = await this.db.all(`', 'const reader = await this.db.runAndReadAll(`'],
+  ['const row = result[0];', 'const row = reader.getRowObjects()[0];'],
+  ['row?.oldest ? new Date(row.oldest) : null', 'row?.oldest instanceof DuckDBTimestampValue ? new Date(Number(row.oldest.micros / 1000n)) : null'],
+  ['row?.newest ? new Date(row.newest) : null', 'row?.newest instanceof DuckDBTimestampValue ? new Date(Number(row.newest.micros / 1000n)) : null'],
+  ['await this.db.close();', 'this.db.closeSync();'],
+  ['this.isInitialized = false;\n  }', 'this.instance?.closeSync();\n    this.instance = null;\n    this.isInitialized = false;\n  }'],
+]) {
+  if (!storage.includes(before)) throw new Error(`Upstream DuckDB storage API changed: ${before}`);
+  storage = storage.replaceAll(before, after);
+}
+writeModified(storagePath, storage);
+
 // Archiver 8 exposes format-specific constructors instead of a default factory.
 for (const path of ["services/file.service.ts", "modules/files/files.controller.ts"]) {
   const archivePath = `/source/api/src/${path}`;
