@@ -83,6 +83,7 @@ COPY --from=librsvg-rust-source /librsvg-rust-vendor.tar.gz /sources/
 RUN chmod 0644 /sources/*
 
 
+FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
 FROM python:3.12-slim
 
 ARG OCI_SOURCE=""
@@ -100,8 +101,6 @@ RUN apt-get update \
     curl \
     && rm -rf /var/lib/apt/lists/*
 
-# Install uv
-COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /bin/uv
 RUN python -m pip uninstall --yes pip
 
 WORKDIR /app
@@ -122,8 +121,8 @@ RUN node --version \
 # Copy dependency files
 COPY pyproject.toml uv.lock ./
 
-# Install dependencies
-RUN uv sync --frozen --no-dev --no-install-project
+# Keep the package manager and its download cache out of the runtime image.
+RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --no-cache --frozen --no-dev --no-install-project
 
 # Copy application source
 COPY src/ src/
@@ -133,7 +132,7 @@ COPY README.md .
 COPY scripts/ scripts/
 
 # Install the project
-RUN uv sync --frozen --no-dev
+RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --no-cache --frozen --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH"
 
