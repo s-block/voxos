@@ -122,7 +122,7 @@ RUN node --version \
 COPY pyproject.toml uv.lock ./
 
 # Keep the package manager and its download cache out of the runtime image.
-RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --no-cache --frozen --no-dev --no-install-project
+RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --no-build --no-cache --frozen --no-dev --no-install-project
 
 # Copy application source
 COPY src/ src/
@@ -132,7 +132,7 @@ COPY README.md .
 COPY scripts/ scripts/
 
 # Install the project
-RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --no-cache --frozen --no-dev
+RUN --mount=from=uv,source=/uv,target=/bin/uv uv sync --no-build --no-cache --frozen --no-dev
 
 ENV PATH="/app/.venv/bin:$PATH"
 
