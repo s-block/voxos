@@ -323,7 +323,26 @@ jobs:
       - name: Audit locked Python runtime and development dependencies
         run: |
           uv export --frozen --no-emit-project --no-hashes --output-file /tmp/voxos-requirements.txt
-          pip-audit --requirement /tmp/voxos-requirements.txt --no-deps --disable-pip
+          report=$(mktemp)
+          trap 'rm -f "$report"' EXIT
+          pip-audit --requirement /tmp/voxos-requirements.txt --no-deps --disable-pip \
+            --format json --output "$report" || {
+            status=$?
+            test "$status" = 1
+            jq -r '.dependencies[] | .name as $name | .version as $version |
+              .vulns[] | [$name, $version, .id, (.fix_versions | join(","))] | @tsv' "$report"
+            # Only the unreachable ImageMath operation on Pillow 13.0.0, until a fix ships.
+            jq -e 'all(.dependencies[]; has("vulns")) and
+              ([.dependencies[] | . as $pkg | .vulns[] | [$pkg.name, $pkg.version, .id, .fix_versions]]
+                == [["pillow", "13.0.0", "CVE-2026-137940", []]])' "$report"
+            test "$(date -u +%Y%m%d)" -lt 20270131
+            if git grep -nE 'ImageMath|_imagingmath' -- src examples; then
+              exit 1
+            else
+              test "$?" = 1
+            fi
+            echo "::warning::Pillow CVE-2026-137940 affects unused ImageMath operations. See SECURITY.md."
+          }
       - name: Audit locked JavaScript runtime and development dependencies
         run: |
           node --test scripts/npm-audit.test.mjs
