@@ -189,6 +189,8 @@ jobs:
     needs:
       - validate-lint
       - validate-mypy
+    outputs:
+      coverage_id: ${{ steps.coverage.outputs.artifact-id }}
     env:
       ENVIRONMENT: ci
       DB_HOST: localhost
@@ -201,7 +203,6 @@ jobs:
       LOCAL_SECRET_ENCRYPTION_KEY: MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY= # pragma: allowlist secret
       AWS_DB_SECRET_NAME: ci-placeholder
       AWS_DEFAULT_SECRETS_COLLECTION_NAME: ci-placeholder
-      CODECOV_TOKEN: ${{ secrets.CODECOV_TOKEN }}
       LLM_FALLBACK_ENABLED: "false"
     services:
       postgres:
@@ -259,6 +260,7 @@ jobs:
         run: uv run --frozen coverage report
 
       - name: Upload coverage artifact
+        id: coverage
         if: always()
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -266,12 +268,28 @@ jobs:
           path: coverage.xml
           if-no-files-found: error
 
+  # Only the uploader needs an OIDC token. Keep it out of the test process.
+  coverage:
+    name: Upload coverage to Codecov
+    needs: test
+    if: ${{ !cancelled() && needs.test.outputs.coverage_id != '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: coverage-xml
       - name: Upload coverage to Codecov
-        if: always()
         uses: codecov/codecov-action@fb8b3582c8e4def4969c97caa2f19720cb33a72f
         with:
+          use_oidc: true
           files: coverage.xml
-          token: ${{ env.CODECOV_TOKEN }}
+          disable_search: true
           fail_ci_if_error: false
 
   bandit:
@@ -323,7 +341,26 @@ jobs:
       - name: Audit locked Python runtime and development dependencies
         run: |
           uv export --frozen --no-emit-project --no-hashes --output-file /tmp/voxos-requirements.txt
-          pip-audit --requirement /tmp/voxos-requirements.txt --no-deps --disable-pip
+          report=$(mktemp)
+          trap 'rm -f "$report"' EXIT
+          pip-audit --requirement /tmp/voxos-requirements.txt --no-deps --disable-pip \
+            --format json --output "$report" || {
+            status=$?
+            test "$status" = 1
+            jq -r '.dependencies[] | .name as $name | .version as $version |
+              .vulns[] | [$name, $version, .id, (.fix_versions | join(","))] | @tsv' "$report"
+            # Only the unreachable ImageMath operation on Pillow 13.0.0, until a fix ships.
+            jq -e 'all(.dependencies[]; has("vulns")) and
+              ([.dependencies[] | . as $pkg | .vulns[] | [$pkg.name, $pkg.version, .id, .fix_versions]]
+                == [["pillow", "13.0.0", "CVE-2026-137940", []]])' "$report"
+            test "$(date -u +%Y%m%d)" -lt 20270131
+            if git grep -nE 'ImageMath|_imagingmath' -- src examples; then
+              exit 1
+            else
+              test "$?" = 1
+            fi
+            echo "::warning::Pillow CVE-2026-137940 affects unused ImageMath operations. See SECURITY.md."
+          }
       - name: Audit locked JavaScript runtime and development dependencies
         run: |
           node --test scripts/npm-audit.test.mjs

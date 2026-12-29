@@ -22,6 +22,18 @@ Python and JavaScript dependencies. Scanner exemptions identify specific
 synthetic fixtures or integrity hashes; review changes to them as security
 changes.
 
+Voxos uses [meteorjson](https://github.com/trailofbits/meteorjson) with its
+`orjson` compatibility extra for existing JSON encoders and decoders. Review
+the replacement before the fork's maintenance window ends on May 31, 2027.
+
+The Python audit reports [CVE-2026-137940](https://github.com/advisories/GHSA-rr9w-vmjp-9cg9)
+as a warning only for Pillow 13.0.0 while there is no published fix. The issue
+requires integer division or modulo in Pillow's ImageMath module. Attachment
+normalization accepts JPEG, PNG and HEIC images and uses neither operation.
+CI blocks the exception if application or example code references ImageMath,
+another finding appears, a fix is reported, or January 31, 2027 is reached.
+Upgrade Pillow and remove the exception when the fix is available.
+
 The Bandit, pip-audit, Semgrep and uv CI toolchain is locked separately in
 [`.github/security/requirements.txt`](.github/security/requirements.txt), including
 transitive dependencies and distribution hashes. CI installs prebuilt wheels

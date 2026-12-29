@@ -44,6 +44,7 @@ from voxos.voice.errors import (
 from voxos.voice.models import ResolvedVoiceCredentials, UserVoicePreferences
 from voxos.voice.outbound_calls import (
     OUTBOUND_CALL_KICKOFF_INSTRUCTIONS,
+    OutboundCallContext,
     OutboundCallContextResolver,
     OutboundCallLifecycleService,
 )
@@ -132,7 +133,6 @@ class FakeProviderSession:
     started_participant_identity: str | None = None
     audio_input_enabled: bool = True
     initial_reply_instructions: list[str | None] = field(default_factory=list)
-    started_event: asyncio.Event = field(default_factory=asyncio.Event)
 
     async def start(
         self,
@@ -144,7 +144,6 @@ class FakeProviderSession:
         self.started_with_room = room
         self.started_participant_identity = participant_identity
         self.audio_input_enabled = audio_input_enabled
-        self.started_event.set()
 
     def generate_initial_reply(
         self,
@@ -729,9 +728,23 @@ async def test_voice_agent_service_drops_stale_owner_location() -> None:
 @pytest.mark.asyncio
 @pytest.mark.parametrize("first_signal", ("answer", "media"))
 async def test_outbound_opening_waits_for_answer_and_media_then_uses_objective(
-    sqlite_session_factory: AsyncSessionFactory,
+    sqlite_file_session_factory: AsyncSessionFactory,
     first_signal: str,
 ) -> None:
+    # Polling and the two signal writes need independent transactions.
+    sqlite_session_factory = sqlite_file_session_factory
+    gate_started = asyncio.Event()
+    first_signal_observed = asyncio.Event()
+
+    class ObservedLifecycle(OutboundCallLifecycleService):
+        async def _record(self, context: OutboundCallContext) -> IntegrationCallSessionRecord | None:
+            record = await super()._record(context)
+            if record is not None:
+                gate_started.set()
+                if record.answered_at is not None or record.media_ready_at is not None:
+                    first_signal_observed.set()
+            return record
+
     objective = "Introduce yourself and explain tomorrow's weather forecast."
     call = IntegrationCallSessionRecord(
         user_id="user-123",
@@ -784,7 +797,7 @@ async def test_outbound_opening_waits_for_answer_and_media_then_uses_objective(
         outbound_call_context_resolver=OutboundCallContextResolver(
             session_factory=sqlite_session_factory,
         ),
-        outbound_call_lifecycle_service=OutboundCallLifecycleService(
+        outbound_call_lifecycle_service=ObservedLifecycle(
             session_factory=sqlite_session_factory,
             poll_interval_seconds=0.01,
         ),
@@ -798,7 +811,7 @@ async def test_outbound_opening_waits_for_answer_and_media_then_uses_objective(
             demand=activated_demand(source=IntegrationProviderType.TWILIO.value),
         ),
     )
-    await asyncio.wait_for(provider_session.started_event.wait(), timeout=1)
+    await asyncio.wait_for(gate_started.wait(), timeout=1)
 
     assert provider_session.started_participant_identity == f"call-{call.id}"
     assert provider_session.audio_input_enabled is False
@@ -813,7 +826,7 @@ async def test_outbound_opening_waits_for_answer_and_media_then_uses_objective(
         else:
             stored_call.media_ready_at = utc_now()
         await session.commit()
-    await asyncio.sleep(0.03)
+    await asyncio.wait_for(first_signal_observed.wait(), timeout=1)
     assert provider_session.initial_reply_instructions == []
 
     async with sqlite_session_factory() as session:

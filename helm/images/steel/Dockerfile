@@ -92,6 +92,18 @@ RUN cd api/extensions/recorder && \
 RUN npm prune --omit=dev -w api
 RUN cd api/extensions/recorder && npm prune --omit=dev && cd -
 
+# Cheerio's selector engine expects the isTag re-export removed in domutils 4.
+# Remove this bridge when cheerio-select supports domutils 4 directly.
+RUN printf '\nexport { isTag } from "domhandler";\n' >> node_modules/domutils/dist/index.js
+RUN cd api && node --input-type=module <<'NODE'
+import assert from "node:assert/strict";
+import { load } from "cheerio";
+import { JSDOM } from "jsdom";
+const html = '<main><p class="item">first</p><p>second</p></main>';
+assert.equal(load(html)("main > p.item").text(), "first");
+assert.equal(new JSDOM(html).window.document.querySelector("main > p.item").textContent, "first");
+NODE
+
 COPY prepare-runtime.mjs /tmp/prepare-runtime.mjs
 RUN node /tmp/prepare-runtime.mjs /app /runtime
 

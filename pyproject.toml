@@ -39,7 +39,7 @@ dependencies = [# FastAPI server (stateless, no database required)
     "openai",
     # JSON serialization
     "jsonschema",
-    "orjson",
+    "meteorjson[orjson]>=3.13,<4",
     # Pydantic settings
     "pydantic",
     "pydantic[email]",
