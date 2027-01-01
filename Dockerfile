@@ -10,7 +10,7 @@ COPY whatsapp-bridge/src/ src/
 RUN npm run build \
     && npm prune --omit=dev
 
-FROM --platform=$BUILDPLATFORM rust:1.97.0-slim-bookworm@sha256:6d220bf85c74e842a79da63997af8d2e74455c0b8847d8bb3a5888572334991d AS librsvg-rust-source
+FROM --platform=$BUILDPLATFORM rust:1.98.1-slim-bookworm@sha256:ff521445a372125ed4f76e1453a1f8098f2d05332d1601d30db1c1f62757e730 AS librsvg-rust-source
 
 RUN apt-get update \
     && apt-get install -y --no-install-recommends xz-utils \
@@ -83,7 +83,7 @@ COPY --from=librsvg-rust-source /librsvg-rust-vendor.tar.gz /sources/
 RUN chmod 0644 /sources/*
 
 
-FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
+FROM ghcr.io/astral-sh/uv:0.14.0 AS uv
 FROM python:3.12-slim
 
 ARG OCI_SOURCE=""
