@@ -302,7 +302,7 @@ services:
       retries: 6
 
   pgvector:
-    image: pgvector/pgvector:0.8.5-pg16-bookworm
+    image: pgvector/pgvector:0.8.6-pg16-bookworm
     environment:
       POSTGRES_DB: ${DB_NAME:-voxos}
       POSTGRES_USER: ${POSTGRES_ADMIN_USER:-voxos_admin}
